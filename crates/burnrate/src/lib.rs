@@ -16,12 +16,14 @@
 //!     }
 //! }
 //!
+//! # fn main() {
 //! let env = Env::default();
 //! let client = HelloClient::new(&env, &env.register(Hello, ()));
 //! client.hello();
 //! # let dir = std::env::temp_dir().join("burnrate-doctest");
 //! # std::env::set_var("BURNRATE_DIR", &dir);
 //! burnrate::record(&env, "hello");
+//! # }
 //! ```
 //!
 //! Each call writes `<scenario>.json`, which the `burnrate` CLI turns into
