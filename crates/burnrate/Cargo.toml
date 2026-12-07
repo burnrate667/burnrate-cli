@@ -1,0 +1,13 @@
+[package]
+name = "burnrate"
+description = "Record Soroban test-environment resource usage per scenario for Burnrate baselines."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+burnrate-core = { path = "../burnrate-core", version = "0.1.0" }
+soroban-sdk = { workspace = true, features = ["testutils"] }
+serde_json.workspace = true

@@ -1,0 +1,21 @@
+[package]
+name = "burnrate-cli"
+description = "Burnrate CLI: record Soroban fee baselines, compare against them in CI and report cost breakdowns."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+default-run = "burnrate"
+
+[[bin]]
+name = "burnrate"
+path = "src/main.rs"
+
+[dependencies]
+burnrate-core = { path = "../burnrate-core", version = "0.1.0" }
+clap = { version = "4.6.10", features = ["derive", "env"] }
+
+[dev-dependencies]
+burnrate = { path = "../burnrate" }
+soroban-sdk = { workspace = true, features = ["testutils"] }
