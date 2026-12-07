@@ -23,8 +23,21 @@ jobs:
       - run: cargo test --workspace --locked
       - name: Gate the example contract end to end
         run: bash examples/walkthrough.sh
+      - name: Install Stellar CLI
+        env:
+          STELLAR_CLI_VERSION: '27.1.0'
+        run: |
+          set -euo pipefail
+          release="stellar-cli-${STELLAR_CLI_VERSION}-x86_64-unknown-linux-gnu.tar.gz"
+          mkdir -p "$RUNNER_TEMP/stellar-cli"
+          curl --fail --silent --show-error --location --retry 3 \
+            "https://github.com/stellar/stellar-cli/releases/download/v${STELLAR_CLI_VERSION}/${release}" \
+            | tar -xz -C "$RUNNER_TEMP/stellar-cli"
+          stellar_bin=$(find "$RUNNER_TEMP/stellar-cli" -type f -name stellar -print -quit)
+          install -m 755 "$stellar_bin" "$HOME/.cargo/bin/stellar"
+          stellar --version
       - name: Build the example Wasm and measure it
         run: |
-          cargo build --locked --release --target wasm32v1-none -p burnrate-example-token
+          stellar contract build --locked --optimize=false --package burnrate-example-token
           BURNRATE_WASM="$PWD/target/wasm32v1-none/release/burnrate_example_token.wasm" \
             cargo test --locked -p burnrate-example-token

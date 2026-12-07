@@ -136,7 +136,7 @@ A contract registered natively (`env.register(Token, ())`) skips VM instantiatio
 its numbers are much lower than on the network. For realistic numbers, build the Wasm and register it:
 
 ```sh
-stellar contract build    # or: cargo build --release --target wasm32v1-none
+stellar contract build --locked --package burnrate-example-token
 ```
 
 ```rust
