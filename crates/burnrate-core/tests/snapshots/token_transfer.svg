@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="188" viewBox="0 0 760 188" role="img" aria-label="Burnrate cost breakdown for token_transfer">
+  <style>
+    .bg { fill: #0d1117; }
+    .title { font: 600 16px ui-monospace, SFMono-Regular, Menlo, monospace; fill: #f0f6fc; }
+    .sub { font: 400 12px ui-monospace, SFMono-Regular, Menlo, monospace; fill: #8b949e; }
+    .label { font: 400 12px ui-monospace, SFMono-Regular, Menlo, monospace; fill: #c9d1d9; }
+    .val { font: 400 11px ui-monospace, SFMono-Regular, Menlo, monospace; fill: #8b949e; }
+    .track { fill: #21262d; }
+    .bar { fill: #58a6ff; }
+  </style>
+  <rect class="bg" x="0" y="0" width="760" height="188" rx="8"/>
+  <text class="title" x="24" y="30">token_transfer</text>
+  <text class="sub" x="24" y="50">CPU: 100,000 insns | Memory: 20,000 B</text>
+  <text class="label" x="24" y="83">WasmInsnExec</text>
+  <rect class="track" x="234" y="72" width="320" height="14" rx="3"/>
+  <rect class="bar" x="234" y="72" width="320" height="14" rx="3"/>
+  <text class="val" x="566" y="83">62,400 (69.3%, 0 B)</text>
+  <text class="label" x="24" y="111">MemCpy</text>
+  <rect class="track" x="234" y="100" width="320" height="14" rx="3"/>
+  <rect class="bar" x="234" y="100" width="93" height="14" rx="3"/>
+  <text class="val" x="566" y="111">18,200 (20.2%, 0 B)</text>
+  <text class="label" x="24" y="139">MemAlloc</text>
+  <rect class="track" x="234" y="128" width="320" height="14" rx="3"/>
+  <rect class="bar" x="234" y="128" width="48" height="14" rx="3"/>
+  <text class="val" x="566" y="139">9,400 (10.4%, 4,096 B)</text>
+</svg>
