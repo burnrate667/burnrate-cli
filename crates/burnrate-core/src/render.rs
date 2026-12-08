@@ -150,6 +150,13 @@ fn measurement_row(m: &Measurement, metrics: &[Metric]) -> Vec<String> {
     row
 }
 
+/// Why cost types can add up to more than `cpu`: they come from the SDK's
+/// budget, which meters all host work since the last top-level invocation
+/// started (test harness work included), while `cpu` comes from the SDK's
+/// per-invocation resource estimate. Observed with soroban-sdk 30.0.0.
+const COST_TYPE_NOTE: &str =
+    "from the test budget, which also meters test harness work, so totals can exceed cpu; compare shares";
+
 /// How many cost types the report lists per scenario.
 const TOP_COST_TYPES: usize = 5;
 
@@ -207,6 +214,7 @@ pub fn report(ms: &[Measurement], format: Format) -> Result<String> {
             }
             if ms.iter().any(|m| !m.cost_types.is_empty()) {
                 out.push_str("\nLargest host cost types by CPU instructions\n");
+                out.push_str(&format!("  ({COST_TYPE_NOTE})\n"));
                 for m in ms {
                     if let Some(line) = cost_type_line(m) {
                         out.push_str(&format!("  {}: {line}\n", clean(&m.scenario)));
@@ -228,6 +236,7 @@ pub fn report(ms: &[Measurement], format: Format) -> Result<String> {
             }
             if ms.iter().any(|m| !m.cost_types.is_empty()) {
                 out.push_str("\n**Largest host cost types by CPU instructions**\n\n");
+                out.push_str(&format!("_{COST_TYPE_NOTE}_\n\n"));
                 for m in ms {
                     if let Some(line) = cost_type_line(m) {
                         out.push_str(&format!("- `{}`: {line}\n", clean(&m.scenario)));

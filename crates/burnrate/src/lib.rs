@@ -50,6 +50,12 @@ pub use burnrate_core::{CostType, Measurement};
 /// Call it immediately after the invocation: any host work done in between is
 /// added to the cost type breakdown.
 ///
+/// The resource and fee fields come from `env.cost_estimate().resources()` and
+/// `fee()`. The `cost_types` breakdown comes from `budget()`, which meters all
+/// host work since the invocation started, test harness work included, so its
+/// CPU total can be larger than `cpu_insns`. Use it to see which cost types
+/// dominate, not as an exact split of `cpu_insns`.
+///
 /// # Panics
 ///
 /// Panics if `scenario` is not a valid name (see
@@ -223,6 +229,15 @@ mod tests {
         let back = Measurement::read(&dir.join("counter_bump.json")).unwrap();
         assert_eq!(back, m);
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// Documents the observed relation between the two SDK sources: the
+    /// budget breakdown meters at least as much CPU as the invocation estimate.
+    #[test]
+    fn cost_types_cover_at_least_the_invocation() {
+        let m = measure(&bumped(), "a");
+        let budget_cpu: u64 = m.cost_types.iter().map(|c| c.cpu_insns).sum();
+        assert!(budget_cpu >= m.cpu_insns, "{budget_cpu} < {}", m.cpu_insns);
     }
 
     #[test]

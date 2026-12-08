@@ -16,4 +16,6 @@
 
 **Largest host cost types by CPU instructions**
 
+_from the test budget, which also meters test harness work, so totals can exceed cpu; compare shares_
+
 - `mint`: MemCpy 1,500, MemAlloc 900
