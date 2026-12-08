@@ -46,7 +46,7 @@ No network access, keys or accounts are needed. Everything runs in `cargo test`.
 
 ## Status
 
-Version 0.1.0, unreleased. Test mode works and is tested in CI; simulation of deployed contracts is
+Version 0.1.0. Test mode works and is tested in CI; simulation of deployed contracts is
 planned. See [Limitations and roadmap](project/limitations.md).
 
 ## Repositories
