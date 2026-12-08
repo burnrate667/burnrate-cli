@@ -133,7 +133,7 @@ Delete old measurement files after renaming scenarios (`cargo clean` also does i
 ## Measuring Wasm costs
 
 A contract registered natively (`env.register(Token, ())`) skips VM instantiation and Wasm execution, so
-its numbers are much lower than on the network. For realistic numbers, build the Wasm and register it:
+its numbers are much lower than on the network. Use Stellar CLI 30.0.1 or newer to build the Wasm, then register it:
 
 ```sh
 stellar contract build --locked --package burnrate-example-token
