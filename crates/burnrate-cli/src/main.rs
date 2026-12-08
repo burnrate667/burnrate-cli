@@ -25,6 +25,9 @@ enum Command {
         /// Baseline file to write.
         #[arg(long, default_value = ".burnrate/baseline.json")]
         out: PathBuf,
+        /// Git commit SHA this baseline was produced from.
+        #[arg(long, env = "GITHUB_SHA")]
+        commit: Option<String>,
     },
     /// Compare current measurements to the baseline; exit 1 when a threshold is exceeded.
     Compare {
@@ -69,10 +72,14 @@ fn measurements_dir(from: Option<PathBuf>) -> PathBuf {
 
 fn run(cli: Cli) -> burnrate_core::Result<ExitCode> {
     match cli.command {
-        Command::Baseline { from, out } => {
+        Command::Baseline { from, out, commit } => {
             let ms = model::read_dir(&measurements_dir(from))?;
             let n = ms.len();
-            Baseline::new(ms).write(&out)?;
+            let mut baseline = Baseline::new(ms);
+            if let Some(sha) = commit {
+                baseline = baseline.with_commit(sha);
+            }
+            baseline.write(&out)?;
             println!("Wrote baseline with {n} scenario(s) to {}", out.display());
             Ok(ExitCode::SUCCESS)
         }

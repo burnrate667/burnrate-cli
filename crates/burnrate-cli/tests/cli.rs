@@ -140,3 +140,34 @@ fn report_lists_cost_types() {
     let text = stdout(&o);
     assert!(text.contains("Largest host cost types"), "{text}");
 }
+
+#[test]
+fn baseline_commit_flag_and_env_show_in_compare() {
+    let dir = scratch("commit");
+    let measurements = dir.join("target").join("burnrate");
+    record_before("run", &measurements);
+
+    let o = burnrate_cmd(&dir, &["baseline", "--commit", "abc1234def5678"]);
+    assert_eq!(o.status.code(), Some(0), "{o:?}");
+    let raw = std::fs::read_to_string(dir.join(".burnrate/baseline.json")).unwrap();
+    assert!(raw.contains("\"commit\": \"abc1234def5678\""), "{raw}");
+
+    let table = stdout(&burnrate_cmd(&dir, &["compare", "--format", "table"]));
+    assert!(table.contains("Baseline commit: abc1234def5678"), "{table}");
+
+    let md = stdout(&burnrate_cmd(&dir, &["compare", "--format", "md"]));
+    assert!(md.contains("Baseline commit: `abc1234def5678`"), "{md}");
+
+    // Also picks up GITHUB_SHA when --commit is omitted.
+    let o = Command::new(env!("CARGO_BIN_EXE_burnrate"))
+        .current_dir(&dir)
+        .env_remove("BURNRATE_DIR")
+        .env_remove("CARGO_TARGET_DIR")
+        .env("GITHUB_SHA", "9999aaaa0000bbbb")
+        .args(["baseline"])
+        .output()
+        .expect("run burnrate with GITHUB_SHA");
+    assert_eq!(o.status.code(), Some(0), "{o:?}");
+    let raw = std::fs::read_to_string(dir.join(".burnrate/baseline.json")).unwrap();
+    assert!(raw.contains("\"commit\": \"9999aaaa0000bbbb\""), "{raw}");
+}

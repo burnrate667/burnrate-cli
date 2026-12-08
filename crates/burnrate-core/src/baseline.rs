@@ -17,6 +17,8 @@ pub struct Metadata {
     pub sdk_version: Option<String>,
     #[serde(default)]
     pub protocol: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub commit: Option<String>,
 }
 
 impl Metadata {
@@ -25,6 +27,7 @@ impl Metadata {
         Metadata {
             sdk_version: ms.iter().find_map(|m| m.sdk_version.clone()),
             protocol: ms.iter().find_map(|m| m.protocol),
+            commit: None,
         }
     }
 
@@ -73,6 +76,14 @@ impl Baseline {
         }
     }
 
+    /// Attaches a commit SHA to the baseline metadata (empty strings are ignored).
+    pub fn with_commit(mut self, commit: impl Into<String>) -> Baseline {
+        let sha = commit.into();
+        let trimmed = sha.trim();
+        self.metadata.commit = (!trimmed.is_empty()).then(|| trimmed.to_string());
+        self
+    }
+
     /// Writes the baseline as pretty JSON, creating parent directories.
     pub fn write(&self, path: &Path) -> Result<()> {
         let p = path.display().to_string();
@@ -95,5 +106,47 @@ impl Baseline {
             return Err(Error::Schema(baseline.schema_version));
         }
         Ok(baseline)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn loads_legacy_baseline_without_commit_field() {
+        let dir = std::env::temp_dir().join(format!("burnrate-base-legacy-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("baseline.json");
+        let legacy = r#"{
+  "schema_version": 1,
+  "metadata": {
+    "sdk_version": "30.0.0",
+    "protocol": 28
+  },
+  "measurements": []
+}"#;
+        std::fs::write(&path, legacy).unwrap();
+        let loaded = Baseline::read(&path).unwrap();
+        assert_eq!(loaded.schema_version, SCHEMA_VERSION);
+        assert_eq!(loaded.metadata.sdk_version.as_deref(), Some("30.0.0"));
+        assert_eq!(loaded.metadata.protocol, Some(28));
+        assert_eq!(loaded.metadata.commit, None);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn roundtrips_baseline_with_commit_metadata() {
+        let dir = std::env::temp_dir().join(format!("burnrate-base-commit-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let path = dir.join("baseline.json");
+        let base = Baseline::new(vec![]).with_commit("0123456789abcdef");
+        base.write(&path).unwrap();
+        let raw = std::fs::read_to_string(&path).unwrap();
+        assert!(raw.contains(r#""commit": "0123456789abcdef""#), "{raw}");
+        let loaded = Baseline::read(&path).unwrap();
+        assert_eq!(loaded.metadata.commit.as_deref(), Some("0123456789abcdef"));
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }
