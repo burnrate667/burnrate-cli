@@ -51,9 +51,12 @@ enum Command {
         /// [default: $CARGO_TARGET_DIR/burnrate or target/burnrate]
         #[arg(long, env = "BURNRATE_DIR")]
         from: Option<PathBuf>,
-        /// Output format: table, json or md.
+        /// Output format: table, json, md or svg.
         #[arg(long, default_value = "table")]
         format: String,
+        /// Directory to write per-scenario SVG files when `--format svg` is used.
+        #[arg(long)]
+        out: Option<PathBuf>,
     },
 }
 
@@ -96,10 +99,22 @@ fn run(cli: Cli) -> burnrate_core::Result<ExitCode> {
                 ExitCode::SUCCESS
             })
         }
-        Command::Report { from, format } => {
+        Command::Report { from, format, out } => {
             let format = Format::parse(&format)?;
             let ms = model::read_dir(&measurements_dir(from))?;
-            print!("{}", render::report(&ms, format)?);
+            if format == Format::Svg {
+                let out_dir = out.ok_or_else(|| {
+                    burnrate_core::Error::Format("svg report requires --out <dir>".into())
+                })?;
+                let written = render::write_svg_reports(&ms, &out_dir)?;
+                println!(
+                    "Wrote {} SVG chart(s) to {}",
+                    written.len(),
+                    out_dir.display()
+                );
+            } else {
+                print!("{}", render::report(&ms, format)?);
+            }
             Ok(ExitCode::SUCCESS)
         }
     }

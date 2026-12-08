@@ -59,7 +59,7 @@ impl std::fmt::Display for Error {
                 f,
                 "unsupported baseline schema_version {v} (this burnrate reads {SCHEMA_VERSION})"
             ),
-            Error::Format(s) => write!(f, "unknown format '{s}' (expected table, json or md)"),
+            Error::Format(s) => write!(f, "unknown format '{s}' (expected table, json, md or svg)"),
         }
     }
 }

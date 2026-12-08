@@ -166,3 +166,13 @@ in [SECURITY.md](SECURITY.md).
 ## License
 
 Apache-2.0, see [LICENSE](LICENSE).
+
+## SVG cost breakdown charts
+
+Generate one deterministic SVG bar chart per scenario:
+
+```bash
+burnrate report --format svg --out docs/assets
+```
+
+![Token transfer cost breakdown](docs/assets/token_transfer.svg)
