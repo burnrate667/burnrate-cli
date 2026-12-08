@@ -1,7 +1,7 @@
 //! The `burnrate` command line tool.
 
 use burnrate_core::render::{self, Format};
-use burnrate_core::{model, threshold, Baseline, Thresholds};
+use burnrate_core::{model, simulate, threshold, Baseline, Thresholds};
 use clap::{Parser, Subcommand};
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -44,6 +44,25 @@ enum Command {
         /// Also fail when a baseline scenario was not measured.
         #[arg(long)]
         fail_on_missing: bool,
+    },
+    /// Simulate scenarios via Stellar RPC `simulateTransaction` and write measurement files.
+    Simulate {
+        /// Path to YAML or JSON scenario file containing scenario names and unsigned tx_xdr envelopes.
+        #[arg(long)]
+        scenarios: PathBuf,
+        /// Stellar RPC endpoint URL (from flag or BURNRATE_RPC_URL only; never hard-coded).
+        #[arg(long, env = "BURNRATE_RPC_URL")]
+        rpc_url: String,
+        /// Stellar network passphrase (public mainnet is refused unless --allow-mainnet is passed).
+        #[arg(long, env = "BURNRATE_NETWORK_PASSPHRASE")]
+        network_passphrase: String,
+        /// Directory where measurement JSON files will be written.
+        /// [default: $CARGO_TARGET_DIR/burnrate or target/burnrate]
+        #[arg(long, env = "BURNRATE_DIR")]
+        out: Option<PathBuf>,
+        /// Explicitly allow simulating against the Public Global Stellar Network.
+        #[arg(long)]
+        allow_mainnet: bool,
     },
     /// Print a per-dimension breakdown of the current measurements.
     Report {
@@ -95,6 +114,30 @@ fn run(cli: Cli) -> burnrate_core::Result<ExitCode> {
             } else {
                 ExitCode::SUCCESS
             })
+        }
+        Command::Simulate {
+            scenarios,
+            rpc_url,
+            network_passphrase,
+            out,
+            allow_mainnet,
+        } => {
+            simulate::check_network_passphrase(&network_passphrase, allow_mainnet)?;
+            let items = simulate::read_scenarios(&scenarios)?;
+            let out_dir = measurements_dir(out);
+            for item in &items {
+                let rpc_json = simulate::call_simulate_rpc(&rpc_url, &item.tx_xdr)?;
+                let measurement =
+                    simulate::measurement_from_rpc_response(&item.name, &item.tx_xdr, &rpc_json)?;
+                simulate::write_measurement(&out_dir, &measurement)?;
+            }
+            println!(
+                "Simulated {} scenario(s) via {} -> {}",
+                items.len(),
+                rpc_url,
+                out_dir.display()
+            );
+            Ok(ExitCode::SUCCESS)
         }
         Command::Report { from, format } => {
             let format = Format::parse(&format)?;

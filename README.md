@@ -166,3 +166,17 @@ in [SECURITY.md](SECURITY.md).
 ## License
 
 Apache-2.0, see [LICENSE](LICENSE).
+
+## Simulation Mode (Stellar RPC)
+
+Simulate deployed contracts against a Stellar RPC endpoint without signing or submitting transactions:
+
+```sh
+burnrate simulate \
+  --scenarios burnrate.yaml \
+  --rpc-url "$BURNRATE_RPC_URL" \
+  --network-passphrase "Test SDF Network ; September 2015" \
+  --out target/burnrate
+```
+
+See [docs/guides/simulation.md](docs/guides/simulation.md) for scenario file schema and mainnet safety guard details.
