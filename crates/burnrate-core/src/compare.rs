@@ -118,7 +118,7 @@ pub fn compare(
                 let mut metrics = Vec::new();
                 for metric in Metric::ALL {
                     let (Some(b), Some(c)) = (metric.value(base), metric.value(cur)) else {
-                        if thresholds.names(metric) {
+                        if thresholds.names_for_scenario(&cur.scenario, metric) {
                             warnings.push(format!(
                                 "scenario '{}': '{}' has a threshold but no value to compare",
                                 cur.scenario,
@@ -127,7 +127,7 @@ pub fn compare(
                         }
                         continue;
                     };
-                    let limit = thresholds.limit_for(metric);
+                    let limit = thresholds.limit_for_scenario(&cur.scenario, metric);
                     let exceeded = limit.is_some_and(|l| exceeds(b, c, l));
                     metrics.push(MetricDiff {
                         metric,
@@ -286,6 +286,31 @@ mod tests {
         a.sdk_version = Some("31.0.0".into());
         let c = compare(&base, &[a], &Thresholds::default());
         assert_eq!(c.warnings.len(), 1);
+    }
+
+    #[test]
+    fn applies_per_scenario_threshold_override() {
+        let base = Baseline::new(vec![m("cheap", 1000, 100), m("batch", 1000, 100)]);
+        // Both grow by +4%: cheap has a +2% override (fails), batch uses global +5% (passes).
+        let cur = vec![m("cheap", 1040, 100), m("batch", 1040, 100)];
+        let t = Thresholds::parse("cpu:+5%,cheap/cpu:+2%").unwrap();
+        let c = compare(&base, &cur, &t);
+        assert_eq!(
+            c.scenarios
+                .iter()
+                .find(|s| s.scenario == "cheap")
+                .unwrap()
+                .status,
+            Status::Regressed
+        );
+        assert_eq!(
+            c.scenarios
+                .iter()
+                .find(|s| s.scenario == "batch")
+                .unwrap()
+                .status,
+            Status::Ok
+        );
     }
 
     #[test]

@@ -166,3 +166,13 @@ in [SECURITY.md](SECURITY.md).
 ## License
 
 Apache-2.0, see [LICENSE](LICENSE).
+
+## Per-scenario thresholds
+
+Override limits for individual scenarios with `scenario/metric:<limit>` (or `scenario/*:<limit>`).
+Most specific rule wins: `scenario/metric` > `scenario/*` > `metric` > `*`.
+
+```bash
+burnrate compare --threshold "cpu:+5%,token_transfer/cpu:+2%"
+burnrate compare --threshold-file .burnrate/thresholds.txt
+```

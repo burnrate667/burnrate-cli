@@ -35,9 +35,13 @@ enum Command {
         /// Committed baseline file.
         #[arg(long, default_value = ".burnrate/baseline.json")]
         baseline: PathBuf,
-        /// Comma separated limits, e.g. `cpu:+5%,fee:+10%,write_bytes:+0`.
-        #[arg(long, default_value = threshold::DEFAULT)]
-        threshold: String,
+        /// Comma separated limits, e.g. `cpu:+5%,token_transfer/cpu:+2%,write_bytes:+0`.
+        /// Defaults to `cpu:+5%,fee:+10%` when neither `--threshold` nor `--threshold-file` is given.
+        #[arg(long)]
+        threshold: Option<String>,
+        /// Read threshold rules from a file (one per line or comma-separated; `#` comments allowed).
+        #[arg(long)]
+        threshold_file: Option<PathBuf>,
         /// Output format: table, json or md.
         #[arg(long, default_value = "table")]
         format: String,
@@ -80,13 +84,33 @@ fn run(cli: Cli) -> burnrate_core::Result<ExitCode> {
             from,
             baseline,
             threshold,
+            threshold_file,
             format,
             fail_on_missing,
         } => {
             let format = Format::parse(&format)?;
-            let thresholds = Thresholds::parse(&threshold)?;
+            let mut thresholds = match threshold_file {
+                Some(path) => Thresholds::read_file(&path)?,
+                None => Thresholds::default(),
+            };
+            match threshold {
+                Some(expr) => thresholds.extend(Thresholds::parse(&expr)?),
+                None if thresholds.items.is_empty() => {
+                    thresholds = Thresholds::parse(threshold::DEFAULT)?;
+                }
+                None => {}
+            }
             let base = Baseline::read(&baseline)?;
             let current = model::read_dir(&measurements_dir(from))?;
+            let mut known: Vec<&str> = base
+                .measurements
+                .iter()
+                .map(|m| m.scenario.as_str())
+                .chain(current.iter().map(|m| m.scenario.as_str()))
+                .collect();
+            known.sort_unstable();
+            known.dedup();
+            thresholds.validate_scenarios(&known)?;
             let cmp = burnrate_core::compare(&base, &current, &thresholds);
             print!("{}", render::comparison(&cmp, format)?);
             let failed = cmp.has_regressions() || (fail_on_missing && cmp.has_removed());
