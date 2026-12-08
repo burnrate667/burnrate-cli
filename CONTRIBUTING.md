@@ -1,6 +1,6 @@
 # Contributing
 
-1. Pick an issue (see [docs/ISSUES.md](docs/ISSUES.md)) and say you are working on it.
+1. Pick an issue (see [docs/wave-issues.md](docs/wave-issues.md)) and say you are working on it.
 2. Run before opening a pull request:
 
    ```sh

@@ -10,3 +10,11 @@ Security tab. Do not open a public issue.
   sanitised in Markdown output.
 - Burnrate reports estimates. A passing gate is not a security review and not a fee guarantee.
 - The example token contract is for demonstration only. Do not deploy it with real value.
+
+## Not audited
+
+Burnrate has not been audited. A passing gate is not a security review and not a fee guarantee.
+
+## Supported versions
+
+There is no release yet. Fixes land on `main`.
