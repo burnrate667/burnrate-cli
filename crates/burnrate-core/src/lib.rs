@@ -9,6 +9,7 @@ pub mod compare;
 pub mod metric;
 pub mod model;
 pub mod render;
+pub mod simulate;
 pub mod threshold;
 
 pub use baseline::{Baseline, Metadata, SCHEMA_VERSION};
@@ -36,6 +37,8 @@ pub enum Error {
     Schema(u32),
     /// A requested output format is not supported.
     Format(String),
+    /// Stellar RPC simulation failed or was refused.
+    Simulate(String),
 }
 
 impl std::fmt::Display for Error {
@@ -60,6 +63,7 @@ impl std::fmt::Display for Error {
                 "unsupported baseline schema_version {v} (this burnrate reads {SCHEMA_VERSION})"
             ),
             Error::Format(s) => write!(f, "unknown format '{s}' (expected table, json or md)"),
+            Error::Simulate(msg) => write!(f, "simulation error: {msg}"),
         }
     }
 }
