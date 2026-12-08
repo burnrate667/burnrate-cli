@@ -1,0 +1,112 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build (${{ matrix.target }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            archive: tar.gz
+            bin: burnrate
+          - os: macos-14
+            target: aarch64-apple-darwin
+            archive: tar.gz
+            bin: burnrate
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            archive: zip
+            bin: burnrate.exe
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        shell: bash
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          rustup target add "${{ matrix.target }}"
+
+      - name: Build burnrate-cli (${{ matrix.target }})
+        shell: bash
+        run: |
+          cargo build --release --locked --target "${{ matrix.target }}" -p burnrate-cli --bin burnrate
+
+      - name: Package release archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          bin_path="target/${{ matrix.target }}/release/${{ matrix.bin }}"
+          test -f "$bin_path"
+          if [ "${{ matrix.archive }}" = "tar.gz" ]; then
+            tar -czf "dist/burnrate-${{ matrix.target }}.tar.gz" -C "target/${{ matrix.target }}/release" "${{ matrix.bin }}"
+          else
+            pwsh -NoProfile -Command "Compress-Archive -Path '${bin_path}' -DestinationPath 'dist/burnrate-${{ matrix.target }}.zip' -Force"
+          fi
+
+      - name: Upload target archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: burnrate-${{ matrix.target }}
+          path: dist/burnrate-${{ matrix.target }}.${{ matrix.archive }}
+          if-no-files-found: error
+
+  publish:
+    name: Checksums and GitHub Release
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all target archives
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Generate SHA256SUMS
+        run: |
+          set -euo pipefail
+          cd dist
+          ls -la
+          sha256sum burnrate-*.tar.gz burnrate-*.zip > SHA256SUMS
+          cat SHA256SUMS
+          sha256sum -c SHA256SUMS
+
+      - name: Upload checksummed release bundle artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-bundle
+          path: |
+            dist/burnrate-*.tar.gz
+            dist/burnrate-*.zip
+            dist/SHA256SUMS
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/burnrate-*.tar.gz dist/burnrate-*.zip dist/SHA256SUMS --clobber
+          else
+            gh release create "$TAG" \
+              dist/burnrate-*.tar.gz \
+              dist/burnrate-*.zip \
+              dist/SHA256SUMS \
+              --title "$TAG" \
+              --generate-notes
+          fi
