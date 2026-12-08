@@ -130,6 +130,92 @@ pub fn record_to(env: &Env, scenario: &str, dir: &Path) -> Measurement {
     m
 }
 
+/// RAII guard returned by [`scenario`] and [`scenario_to`] that records the
+/// last top-level invocation when dropped.
+///
+/// Nothing is written if the current thread is unwinding from a panic
+/// (`std::thread::panicking()`).
+#[must_use = "bind the guard to a variable (e.g. `let _g = burnrate::scenario(&env, \"name\");`) so it drops after the invocation"]
+pub struct ScenarioGuard<'a> {
+    env: &'a Env,
+    scenario: String,
+    dir: Option<PathBuf>,
+}
+
+impl Drop for ScenarioGuard<'_> {
+    fn drop(&mut self) {
+        if std::thread::panicking() {
+            return;
+        }
+        match &self.dir {
+            Some(dir) => {
+                let _ = record_to(self.env, &self.scenario, dir);
+            }
+            None => {
+                let _ = record(self.env, &self.scenario);
+            }
+        }
+    }
+}
+
+/// Returns a [`ScenarioGuard`] that calls [`record`] on drop unless the thread
+/// is panicking.
+///
+/// ```
+/// use soroban_sdk::{contract, contractimpl, Env};
+///
+/// #[contract]
+/// struct Hello;
+///
+/// #[contractimpl]
+/// impl Hello {
+///     pub fn hello() -> u32 {
+///         1
+///     }
+/// }
+///
+/// # fn main() {
+/// let env = Env::default();
+/// # let dir = std::env::temp_dir().join("burnrate-guard-doctest");
+/// # std::env::set_var("BURNRATE_DIR", &dir);
+/// let _guard = burnrate::scenario(&env, "hello_guard");
+/// let client = HelloClient::new(&env, &env.register(Hello, ()));
+/// client.hello();
+/// # }
+/// ```
+///
+/// # Panics
+///
+/// Panics immediately if `scenario` is not a valid scenario name.
+pub fn scenario<'a>(env: &'a Env, scenario: &str) -> ScenarioGuard<'a> {
+    assert!(
+        is_valid_scenario(scenario),
+        "burnrate: invalid scenario name {scenario:?} (use 1-100 of A-Z a-z 0-9 - _ .)"
+    );
+    ScenarioGuard {
+        env,
+        scenario: scenario.to_string(),
+        dir: None,
+    }
+}
+
+/// Like [`scenario`] with an explicit output directory.
+///
+/// # Panics
+///
+/// Panics immediately if `scenario` is not a valid scenario name.
+pub fn scenario_to<'a>(env: &'a Env, scenario: &str, dir: impl Into<PathBuf>) -> ScenarioGuard<'a> {
+    assert!(
+        is_valid_scenario(scenario),
+        "burnrate: invalid scenario name {scenario:?} (use 1-100 of A-Z a-z 0-9 - _ .)"
+    );
+    ScenarioGuard {
+        env,
+        scenario: scenario.to_string(),
+        dir: Some(dir.into()),
+    }
+}
+
 /// Where measurements are written.
 pub fn output_dir() -> PathBuf {
     if let Some(d) = std::env::var_os("BURNRATE_DIR") {
@@ -260,5 +346,42 @@ mod tests {
             Some("30.0.0")
         );
         assert_eq!(version_in_lock(lock, "soroban-sdk", "31."), None);
+    }
+
+    #[test]
+    fn scenario_guard_records_on_normal_drop() {
+        let dir = std::env::temp_dir().join(format!("burnrate-guard-ok-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        {
+            let env = Env::default();
+            let _guard = scenario_to(&env, "guard_bump", &dir);
+            let id = env.register(Counter, ());
+            CounterClient::new(&env, &id).bump();
+        }
+        let path = dir.join("guard_bump.json");
+        assert!(path.is_file(), "expected guard to write {}", path.display());
+        let m = Measurement::read(&path).unwrap();
+        assert_eq!(m.scenario, "guard_bump");
+        assert!(m.cpu_insns > 0);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn scenario_guard_skips_recording_when_panicking() {
+        let dir = std::env::temp_dir().join(format!("burnrate-guard-panic-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let res = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let env = Env::default();
+            let _guard = scenario_to(&env, "guard_panicked", &dir);
+            let id = env.register(Counter, ());
+            CounterClient::new(&env, &id).bump();
+            panic!("simulated test failure");
+        }));
+        assert!(res.is_err());
+        assert!(
+            !dir.join("guard_panicked.json").exists(),
+            "guard must not write a measurement while unwinding"
+        );
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }
