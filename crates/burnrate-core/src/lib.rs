@@ -30,6 +30,8 @@ pub enum Error {
     NoResults(String),
     /// Two measurement files describe the same scenario.
     DuplicateScenario(String),
+    /// A measurement file has a scenario name outside the allowed characters.
+    InvalidScenario(String),
     /// The baseline file was written with an unsupported schema.
     Schema(u32),
     /// A requested output format is not supported.
@@ -49,6 +51,10 @@ impl std::fmt::Display for Error {
             Error::DuplicateScenario(s) => {
                 write!(f, "scenario '{s}' appears in more than one measurement file")
             }
+            Error::InvalidScenario(path) => write!(
+                f,
+                "{path}: invalid scenario name (use 1-100 of A-Z a-z 0-9 - _ .)"
+            ),
             Error::Schema(v) => write!(
                 f,
                 "unsupported baseline schema_version {v} (this burnrate reads {SCHEMA_VERSION})"

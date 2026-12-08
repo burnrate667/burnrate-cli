@@ -204,6 +204,17 @@ mod tests {
         assert!(!exceeds(1000, 1000, Limit::Percent(0.0)));
     }
 
+    /// The table in docs/reference/thresholds.md.
+    #[test]
+    fn documented_examples() {
+        assert!(!exceeds(1_000_000, 1_049_999, Limit::Percent(5.0)));
+        assert!(exceeds(1_000_000, 1_050_001, Limit::Percent(5.0)));
+        assert!(!exceeds(300, 300, Limit::Absolute(0)));
+        assert!(exceeds(300, 301, Limit::Absolute(0)));
+        assert!(exceeds(0, 8, Limit::Percent(50.0)));
+        assert!(!exceeds(80_000, 60_000, Limit::Percent(10.0)));
+    }
+
     #[test]
     fn absolute_boundaries() {
         assert!(!exceeds(100, 100, Limit::Absolute(0)));

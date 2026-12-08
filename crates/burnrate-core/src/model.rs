@@ -66,7 +66,13 @@ pub fn read_dir(dir: &Path) -> Result<Vec<Measurement>> {
     for entry in entries {
         let path = entry.map_err(|e| Error::Io(d.clone(), e))?.path();
         if path.extension().is_some_and(|e| e == "json") {
-            out.push(Measurement::read(&path)?);
+            let m = Measurement::read(&path)?;
+            // Files are untrusted (they may come from a pull request) and names
+            // end up in PR comments, so apply the same rule as when recording.
+            if !is_valid_scenario(&m.scenario) {
+                return Err(Error::InvalidScenario(path.display().to_string()));
+            }
+            out.push(m);
         }
     }
     if out.is_empty() {
@@ -88,4 +94,48 @@ pub fn is_valid_scenario(scenario: &str) -> bool {
         && scenario
             .chars()
             .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn write(dir: &Path, file: &str, scenario: &str) {
+        let json = format!(
+            r#"{{"scenario":{scenario:?},"cpu_insns":1,"mem_bytes":1,"read_entries":1,
+               "write_entries":1,"read_bytes":0,"write_bytes":1,"events_bytes":0}}"#
+        );
+        std::fs::write(dir.join(file), json).unwrap();
+    }
+
+    fn temp(name: &str) -> std::path::PathBuf {
+        let dir =
+            std::env::temp_dir().join(format!("burnrate-model-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    #[test]
+    fn reads_valid_files_sorted() {
+        let dir = temp("ok");
+        write(&dir, "b.json", "b");
+        write(&dir, "a.json", "a");
+        std::fs::write(dir.join("notes.txt"), "ignored").unwrap();
+        let names: Vec<_> = read_dir(&dir)
+            .unwrap()
+            .into_iter()
+            .map(|m| m.scenario)
+            .collect();
+        assert_eq!(names, ["a", "b"]);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn rejects_scenario_names_that_were_not_recorded_by_burnrate() {
+        let dir = temp("bad");
+        write(&dir, "x.json", "[click](https://example.com)");
+        assert!(matches!(read_dir(&dir), Err(Error::InvalidScenario(_))));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }
