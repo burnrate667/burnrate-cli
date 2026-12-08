@@ -22,14 +22,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: burnrate667/ballast-action@<commit-sha>
+      - uses: burnrate667/burnrate-action@<commit-sha>
         with:
           test-command: cargo test --locked
           thresholds: "cpu:+5%,fee:+10%,write_bytes:+0"
 ```
 
-The action repository is currently named `ballast-action` and is due to be renamed
-`burnrate-action`. Pin a commit SHA until a release tag exists.
+Pin a commit SHA in real use.
 
 ## Option B: plain CLI steps
 

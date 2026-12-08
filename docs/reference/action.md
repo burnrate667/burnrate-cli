@@ -1,9 +1,7 @@
 # GitHub Action
 
 The action lives in its own repository,
-[`burnrate667/ballast-action`](https://github.com/burnrate667/ballast-action). The name is a mistake
-carried over from another project; the repository is due to be renamed `burnrate-action`. Until then,
-use the current name.
+[`burnrate667/burnrate-action`](https://github.com/burnrate667/burnrate-action).
 
 It is a composite action. One bash script (`scripts/run.sh`) does the work:
 

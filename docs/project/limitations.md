@@ -18,9 +18,8 @@
 * **Last invocation only.** `env.cost_estimate()` covers the last top-level call; one scenario is one call.
 * **No transaction size.** `tx_size` is empty in test mode, and the inclusion fee is never measured.
 * **One SDK major.** The helper crate is built against `soroban-sdk` 30.
-* **Not published.** No crates.io release, no tagged release, no prebuilt binaries. The action compiles
+* **Not published.** No crates.io release and no prebuilt binaries. The action compiles
   the CLI on each run.
-* **Action repository name.** It is still `ballast-action`, a name that belongs to another project.
 
 ## Related tools
 

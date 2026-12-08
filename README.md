@@ -6,7 +6,7 @@
 **A Soroban fee profiler that records CPU, memory, ledger I/O and fees per contract call inside your
 tests, and fails CI when they regress.**
 
-[Documentation](docs/README.md) · [GitHub Action](https://github.com/burnrate667/ballast-action) ·
+[Documentation](docs/README.md) · [GitHub Action](https://github.com/burnrate667/burnrate-action) ·
 [Wave issues](docs/wave-issues.md)
 
 ## Why it matters for Stellar

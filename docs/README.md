@@ -54,7 +54,7 @@ planned. See [Limitations and roadmap](project/limitations.md).
 | Repository | Role |
 |---|---|
 | [burnrate667/burnrate-cli](https://github.com/burnrate667/burnrate-cli) | Helper crate, core library, CLI, example contract, these docs |
-| [burnrate667/ballast-action](https://github.com/burnrate667/ballast-action) | GitHub Action wrapping the CLI (to be renamed `burnrate-action`) |
+| [burnrate667/burnrate-action](https://github.com/burnrate667/burnrate-action) | GitHub Action wrapping the CLI |
 
 ## Maintainer
 
