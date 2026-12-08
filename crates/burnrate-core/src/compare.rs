@@ -1,6 +1,6 @@
 //! Diff current measurements against a baseline and apply thresholds.
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::baseline::{Baseline, Metadata};
 use crate::metric::Metric;
@@ -8,7 +8,7 @@ use crate::model::Measurement;
 use crate::threshold::{Limit, Thresholds};
 
 /// Outcome for a scenario.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Status {
     /// Within thresholds.
@@ -22,7 +22,7 @@ pub enum Status {
 }
 
 /// Difference of one metric for one scenario.
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct MetricDiff {
     pub metric: Metric,
     pub baseline: i128,
@@ -36,7 +36,7 @@ pub struct MetricDiff {
 }
 
 /// Differences for a scenario.
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ScenarioDiff {
     pub scenario: String,
     pub status: Status,
@@ -44,7 +44,7 @@ pub struct ScenarioDiff {
 }
 
 /// The full comparison.
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Comparison {
     pub scenarios: Vec<ScenarioDiff>,
     pub warnings: Vec<String>,
