@@ -5,7 +5,16 @@
 
 #![no_std]
 
-use soroban_sdk::{contract, contractimpl, contracttype, Address, Env};
+use soroban_sdk::{contract, contractevent, contractimpl, contracttype, Address, Env};
+
+#[contractevent(topics = ["transfer"], data_format = "single-value")]
+pub struct Transfer {
+    #[topic]
+    pub from: Address,
+    #[topic]
+    pub to: Address,
+    pub amount: i128,
+}
 
 #[contracttype]
 enum DataKey {
@@ -49,10 +58,11 @@ impl Token {
         let to_bal = Self::balance(env.clone(), to.clone());
         env.storage()
             .persistent()
-            .set(&DataKey::Balance(from), &(from_bal - amount));
+            .set(&DataKey::Balance(from.clone()), &(from_bal - amount));
         env.storage()
             .persistent()
-            .set(&DataKey::Balance(to), &(to_bal + amount));
+            .set(&DataKey::Balance(to.clone()), &(to_bal + amount));
+        Transfer { from, to, amount }.publish(&env);
         // A deliberately wasteful change for the walkthrough in the README.
         #[cfg(feature = "regression")]
         for slot in 0..4u32 {
@@ -60,6 +70,13 @@ impl Token {
                 .persistent()
                 .set(&DataKey::Transfers(slot), &amount);
         }
+    }
+
+    /// Extends the persistent storage TTL of `addr`'s balance entry.
+    pub fn extend_balance_ttl(env: Env, addr: Address, threshold: u32, extend_to: u32) {
+        env.storage()
+            .persistent()
+            .extend_ttl(&DataKey::Balance(addr), threshold, extend_to);
     }
 
     /// Returns the balance of `addr`.

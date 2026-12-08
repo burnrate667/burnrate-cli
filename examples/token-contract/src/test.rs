@@ -63,4 +63,12 @@ mod burnrate_scenarios {
         client.transfer(&alice, &bob, &250);
         burnrate::record(&env, "token_transfer");
     }
+
+    #[test]
+    fn record_extend_ttl() {
+        let (env, client, _admin, alice) = setup();
+        client.mint(&alice, &1_000);
+        client.extend_balance_ttl(&alice, &100_000, &200_000);
+        burnrate::record(&env, "token_extend_ttl");
+    }
 }
