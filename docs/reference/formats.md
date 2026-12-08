@@ -122,6 +122,130 @@ Written by `burnrate baseline`, committed to the repository.
 
 An array of measurement objects as above, sorted by scenario.
 
+## JSON Schemas
+
+Each format below is specified using JSON Schema Draft 2020-12.
+
+### Measurement schema
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "BurnrateMeasurement",
+  "type": "object",
+  "required": [
+    "scenario",
+    "cpu_insns",
+    "mem_bytes",
+    "read_entries",
+    "write_entries",
+    "read_bytes",
+    "write_bytes",
+    "events_bytes"
+  ],
+  "properties": {
+    "scenario": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[A-Za-z0-9._-]+$" },
+    "cpu_insns": { "type": "integer", "minimum": 0 },
+    "mem_bytes": { "type": "integer", "minimum": 0 },
+    "read_entries": { "type": "integer", "minimum": 0 },
+    "write_entries": { "type": "integer", "minimum": 0 },
+    "read_bytes": { "type": "integer", "minimum": 0 },
+    "write_bytes": { "type": "integer", "minimum": 0 },
+    "events_bytes": { "type": "integer", "minimum": 0 },
+    "tx_size": { "type": ["integer", "null"], "minimum": 0 },
+    "resource_fee": { "type": ["integer", "null"] },
+    "rent_fee": { "type": ["integer", "null"] },
+    "wasm": { "type": ["boolean", "null"] },
+    "sdk_version": { "type": ["string", "null"] },
+    "protocol": { "type": ["integer", "null"], "minimum": 0 },
+    "cost_types": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "cpu_insns", "mem_bytes"],
+        "properties": {
+          "name": { "type": "string" },
+          "cpu_insns": { "type": "integer", "minimum": 0 },
+          "mem_bytes": { "type": "integer", "minimum": 0 }
+        }
+      }
+    }
+  }
+}
+```
+
+### Baseline schema
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "BurnrateBaseline",
+  "type": "object",
+  "required": ["schema_version", "measurements"],
+  "properties": {
+    "schema_version": { "type": "integer", "const": 1 },
+    "metadata": {
+      "type": "object",
+      "properties": {
+        "sdk_version": { "type": ["string", "null"] },
+        "protocol": { "type": ["integer", "null"], "minimum": 0 }
+      }
+    },
+    "measurements": {
+      "type": "array",
+      "items": { "type": "object" }
+    }
+  }
+}
+```
+
+### Comparison schema
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "BurnrateComparison",
+  "type": "object",
+  "required": ["scenarios", "warnings"],
+  "properties": {
+    "scenarios": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["scenario", "status", "metrics"],
+        "properties": {
+          "scenario": { "type": "string" },
+          "status": { "type": "string", "enum": ["ok", "regressed", "new", "removed"] },
+          "metrics": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["metric", "baseline", "current", "delta", "percent", "limit", "exceeded"],
+              "properties": {
+                "metric": {
+                  "type": "string",
+                  "enum": ["cpu", "mem", "read_entries", "write_entries", "read_bytes", "write_bytes", "events_bytes", "tx_size", "fee", "rent"]
+                },
+                "baseline": { "type": "integer" },
+                "current": { "type": "integer" },
+                "delta": { "type": "integer" },
+                "percent": { "type": ["number", "null"] },
+                "limit": { "type": ["string", "null"] },
+                "exceeded": { "type": "boolean" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "items": { "type": "string" }
+    }
+  }
+}
+```
+
 ## Compatibility promise
 
 Until 1.0, fields may be added. Existing fields keep their meaning; a breaking change to the baseline
