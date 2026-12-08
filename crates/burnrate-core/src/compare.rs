@@ -46,6 +46,8 @@ pub struct ScenarioDiff {
 /// The full comparison.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Comparison {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub baseline_commit: Option<String>,
     pub scenarios: Vec<ScenarioDiff>,
     pub warnings: Vec<String>,
 }
@@ -167,6 +169,7 @@ pub fn compare(
     }
     scenarios.sort_by(|a, b| a.scenario.cmp(&b.scenario));
     Comparison {
+        baseline_commit: baseline.metadata.commit.clone(),
         scenarios,
         warnings,
     }

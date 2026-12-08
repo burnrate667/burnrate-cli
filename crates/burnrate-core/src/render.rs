@@ -313,7 +313,11 @@ pub fn comparison(c: &Comparison, format: Format) -> Result<String> {
         }
         Format::Table => {
             let (header, rows) = comparison_table(c);
-            let mut out = plain_table(&header, &rows);
+            let mut out = String::new();
+            if let Some(commit) = &c.baseline_commit {
+                out.push_str(&format!("Baseline commit: {}\n\n", clean(commit)));
+            }
+            out.push_str(&plain_table(&header, &rows));
             for s in c.scenarios.iter().filter(|s| s.status == Status::Regressed) {
                 out.push_str(&format!("\nREGRESSION in {}:\n", s.scenario));
                 for l in exceeded_lines(s) {
@@ -332,6 +336,9 @@ pub fn comparison(c: &Comparison, format: Format) -> Result<String> {
                 .filter(|s| s.status == Status::Regressed)
                 .count();
             let mut out = String::from("### Burnrate fee report\n\n");
+            if let Some(commit) = &c.baseline_commit {
+                out.push_str(&format!("Baseline commit: `{}`\n\n", clean(commit)));
+            }
             if regressed == 0 {
                 out.push_str("No threshold exceeded.\n\n");
             } else {
@@ -374,5 +381,30 @@ mod tests {
     fn format_parse() {
         assert_eq!(Format::parse("MD").unwrap(), Format::Markdown);
         assert!(Format::parse("xml").is_err());
+    }
+
+    #[test]
+    fn comparison_renders_baseline_commit_in_table_and_markdown() {
+        let with_commit = Comparison {
+            baseline_commit: Some("deadbeef1234".into()),
+            scenarios: vec![],
+            warnings: vec![],
+        };
+        let table = comparison(&with_commit, Format::Table).unwrap();
+        assert!(table.contains("Baseline commit: deadbeef1234"), "{table}");
+        let md = comparison(&with_commit, Format::Markdown).unwrap();
+        assert!(md.contains("Baseline commit: `deadbeef1234`"), "{md}");
+
+        let without_commit = Comparison {
+            baseline_commit: None,
+            scenarios: vec![],
+            warnings: vec![],
+        };
+        assert!(!comparison(&without_commit, Format::Table)
+            .unwrap()
+            .contains("Baseline commit:"));
+        assert!(!comparison(&without_commit, Format::Markdown)
+            .unwrap()
+            .contains("Baseline commit:"));
     }
 }
